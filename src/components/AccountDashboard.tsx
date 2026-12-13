@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { accountFetch, getBrowserSupabase } from '@/lib/auth-client';
 import type { AccountMessage, Profile } from '@/lib/types';
 import type { Badge } from '@/lib/badges';
 import BadgeList from '@/components/BadgeList';
 import ArmoryForm from '@/components/ArmoryForm';
+import AvatarCropper from '@/components/AvatarCropper';
 import { buildSocialUrl } from '@/components/SubmitForm';
 
 type OwnLook = {
@@ -772,6 +773,23 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
   const [bio, setBio] = useState(profile.bio ?? '');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A picked profile picture opens the drag to position editor
+  // first (AvatarCropper) and only uploads once the holder confirms
+  // the framing. The banner still uploads directly.
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  function closeAvatarEditor() {
+    setAvatarFile(null);
+    // Clear the input so picking the same file again reopens it.
+    if (avatarInputRef.current) avatarInputRef.current.value = '';
+  }
+
+  function confirmAvatar(blob: Blob) {
+    const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+    closeAvatarEditor();
+    void uploadMedia('avatar', file);
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -827,8 +845,11 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
         <span className="count">{bio.length} of 500</span>
       </label>
       <label>Profile picture
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => uploadMedia('avatar', e.target.files?.[0] ?? null)} />
+        <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)} />
       </label>
+      {avatarFile && (
+        <AvatarCropper file={avatarFile} onCancel={closeAvatarEditor} onConfirm={confirmAvatar} />
+      )}
       <label>Banner picture
         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => uploadMedia('banner', e.target.files?.[0] ?? null)} />
       </label>

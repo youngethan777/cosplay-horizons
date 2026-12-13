@@ -264,6 +264,13 @@ fieldset.variant input[type="text"], fieldset.variant input:not([type="radio"]) 
 .danger-zone { border-color: #fecaca; }
 .faq-item h4 { margin: 14px 0 4px; }
 .faq-item p { margin: 0; }
+.avatar-cropper { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #f8fafc; display: grid; gap: 12px; justify-items: center; }
+.avatar-cropper-help { margin: 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+.avatar-cropper-stage { position: relative; width: 260px; height: 260px; border-radius: 50%; overflow: hidden; background: #e2e8f0; touch-action: none; box-shadow: 0 0 0 2px var(--line); }
+.avatar-cropper-stage img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+.avatar-cropper-zoom { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 260px; }
+.avatar-cropper-zoom input { flex: 1; accent-color: var(--accent); }
+.avatar-cropper-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 footer.site { border-top: 1px solid var(--line); background: #fff; }
 footer.site .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px; color: var(--muted); font-size: 0.9rem; display: flex; gap: 16px; flex-wrap: wrap; }
 .prose { max-width: 72ch; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
