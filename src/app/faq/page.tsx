@@ -17,7 +17,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: 'How do I claim looks I posted as a guest?',
-    a: 'Create an account, then do the one time bio code step. We give you a short code, you paste it in your social bio, we check it, and your looks are linked to your account. We never ask for your social media password.',
+    a: 'Create an account, then open the Claim Looks tab in your account. Pick your platform and type your handle, and the site gives you a short claim code. Save that code somewhere safe, because it is your proof the claim is yours if it is ever disputed. Then claim, and your guest looks are linked to your account right away. We never ask for your social media password.',
   },
   {
     q: 'What photos can I post?',

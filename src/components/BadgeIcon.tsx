@@ -433,10 +433,14 @@ export default function BadgeIcon({
       );
     } else if (n === 5) {
       // Embodiment of the Soul: a blue soul flame on a black disc.
+      // The flame artwork is scaled up about the artboard center so
+      // it fills the disc like the other variant marks do (Ethan
+      // directed size correction, Dec 13, 2026). Paths and colors
+      // are unchanged.
       onBlack = true;
       discFill = earned ? '#05070c' : '#262a30';
       content = (
-        <g>
+        <g transform="translate(32 32) scale(1.25) translate(-32 -32)">
           <defs>
             <radialGradient id={`${vg}-fg`} cx="0.5" cy="0.75" r="0.75">
               <stop offset="0%" stopColor={pick('#38bdf8', '#94a3b8')} />

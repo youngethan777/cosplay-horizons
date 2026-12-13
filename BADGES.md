@@ -31,6 +31,19 @@ shipped. Where this document and the reference file ever
 disagree, the reference file and the code win, and this
 document should be corrected, not the artwork.
 
+## Approved changes after the lock
+
+- Dec 13, 2026: Embodiment of the Soul (variant-5) size
+  correction, directed by Ethan. The flame artwork rendered
+  noticeably smaller inside its disc than the other variant
+  marks, so the artwork group in `BadgeIcon.tsx` is now scaled
+  by 1.25 about the artboard center (32, 32). No path, color,
+  gradient, disc, or ring changed, and no other badge was
+  touched. The earned Embodiment SVG in
+  `badge-reference/badge-icons-final.html` was updated to
+  match. (The reference file only contains earned versions;
+  the locked rendering uses the same scaled group in code.)
+
 ## The system
 
 Every badge uses one original medallion, drawn as inline SVG in

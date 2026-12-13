@@ -42,6 +42,7 @@ type MeData = {
 
 const TABS = [
   'My Looks',
+  'Claim Looks',
   'Messages',
   'Group Photos',
   'Armory',
@@ -59,7 +60,7 @@ export default function AccountDashboard() {
   const [tab, setTab] = useState<Tab>('My Looks');
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isRetry = false) => {
     const client = getBrowserSupabase();
     if (!client) {
       setLoading(false);
@@ -78,7 +79,17 @@ export default function AccountDashboard() {
       setNeedsProfile(true);
     } else if (json.profile) {
       setMe(json as MeData);
+      setError(null);
     } else if (!res.ok) {
+      if (!isRetry) {
+        // A first load right after sign up or email confirmation can
+        // fail once while the new session settles. Wait a moment and
+        // try once more before showing an error.
+        setTimeout(() => {
+          void load(true);
+        }, 800);
+        return;
+      }
       setError(json.error || 'Could not load your account.');
     }
     setLoading(false);
@@ -108,7 +119,28 @@ export default function AccountDashboard() {
   }
 
   if (!me) {
-    return <p className="error" role="alert">{error ?? 'Could not load your account.'}</p>;
+    return (
+      <div className="prose">
+        <h2 style={{ marginTop: 0 }}>My Account</h2>
+        <p className="error" role="alert">
+          Your account could not load just now. This is usually temporary.
+          {error ? ` ${error}` : ''}
+        </p>
+        <p>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setError(null);
+              setLoading(true);
+              load();
+            }}
+          >
+            Try again
+          </button>
+        </p>
+      </div>
+    );
   }
 
   const profile = me.profile;
@@ -118,6 +150,15 @@ export default function AccountDashboard() {
   }
 
   const unread = me.messages.filter((m) => !m.readAt).length;
+
+  // The Claim Looks tab only shows until the account has claimed.
+  // Claiming is the first thing a guest turned account holder needs,
+  // so it sits right after My Looks, and once it is done the tab
+  // gets out of the way.
+  const visibleTabs: Tab[] = profile.claimVerifiedAt
+    ? TABS.filter((t) => t !== 'Claim Looks')
+    : [...TABS];
+  const activeTab: Tab = visibleTabs.includes(tab) ? tab : 'My Looks';
 
   return (
     <>
@@ -141,13 +182,13 @@ export default function AccountDashboard() {
       </div>
 
       <div className="filters" role="tablist" aria-label="Account sections">
-        {TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t}
             type="button"
             role="tab"
-            aria-selected={tab === t}
-            aria-pressed={tab === t}
+            aria-selected={activeTab === t}
+            aria-pressed={activeTab === t}
             onClick={() => setTab(t)}
           >
             {t}
@@ -156,22 +197,25 @@ export default function AccountDashboard() {
         ))}
       </div>
 
-      {tab === 'My Looks' && (
+      {activeTab === 'My Looks' && (
         <LooksTab looks={me.looks} reload={load} />
       )}
-      {tab === 'Messages' && (
+      {activeTab === 'Claim Looks' && !profile.claimVerifiedAt && (
+        <ClaimFlow profile={profile} reload={load} />
+      )}
+      {activeTab === 'Messages' && (
         <MessagesTab messages={me.messages} reload={load} />
       )}
-      {tab === 'Group Photos' && (
+      {activeTab === 'Group Photos' && (
         <GroupPhotosTab photos={me.groupPhotos} reload={load} />
       )}
-      {tab === 'Armory' && (
+      {activeTab === 'Armory' && (
         <ArmoryTab posts={me.armoryPosts} looks={me.looks} reload={load} />
       )}
-      {tab === 'Articles' && (
+      {activeTab === 'Articles' && (
         <ArticlesTab articles={me.articles} reload={load} />
       )}
-      {tab === 'Badges' && (
+      {activeTab === 'Badges' && (
         <div>
           <BadgeList badges={me.badges} />
           <p>
@@ -179,7 +223,7 @@ export default function AccountDashboard() {
           </p>
         </div>
       )}
-      {tab === 'Settings' && (
+      {activeTab === 'Settings' && (
         <SettingsTab profile={profile} reload={load} />
       )}
     </>
@@ -712,7 +756,6 @@ function SettingsTab({ profile, reload }: { profile: Profile; reload: () => void
   return (
     <div className="settings-grid">
       <ProfileSettings profile={profile} reload={reload} />
-      <ClaimFlow profile={profile} reload={reload} />
       <DeleteAccount />
     </div>
   );
@@ -813,6 +856,16 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
           Your profile page: <Link href={`/cosplayer/${profile.slug}`}>/cosplayer/{profile.slug}</Link>
         </p>
       )}
+      {profile.claimVerifiedAt && (
+        <p className="count">
+          Linked social account:{' '}
+          {profile.socialUrl ? (
+            <a href={profile.socialUrl} target="_blank" rel="noreferrer">{profile.socialUrl}</a>
+          ) : (
+            'linked'
+          )}
+        </p>
+      )}
     </form>
   );
 }
@@ -849,7 +902,7 @@ function ClaimFlow({ profile, reload }: { profile: Profile; reload: () => void }
       return;
     }
     setCode(json.code);
-    setMessage('Code created. Paste it into your social bio, then come back and verify.');
+    setMessage('Code created. Save it somewhere safe, then claim your looks below.');
   }
 
   async function verify() {
@@ -893,15 +946,17 @@ function ClaimFlow({ profile, reload }: { profile: Profile; reload: () => void }
       <h3 style={{ marginTop: 0 }}>Claim your guest looks</h3>
       <p>
         Posted as a guest before? Link the social account those looks
-        credit, and they become yours to manage. We use a one time bio
-        code. We never ask for your social media password.
+        credit, and they become yours to manage. The site gives you a
+        short claim code. Save it somewhere safe: it is the proof this
+        claim is yours if it is ever disputed. We never ask for your
+        social media password.
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {message && <p className="success" role="status">{message}</p>}
       <ol>
         <li>Pick your platform and type your handle.</li>
-        <li>Get a claim code and paste it into your social bio.</li>
-        <li>Come back and verify. The code works for 48 hours.</li>
+        <li>Get your claim code and save it somewhere safe.</li>
+        <li>Claim your looks. They link to your account right away.</li>
       </ol>
       <form className="stack" onSubmit={(e) => e.preventDefault()} style={{ border: 0, padding: 0 }}>
         <label>Platform
@@ -920,11 +975,16 @@ function ClaimFlow({ profile, reload }: { profile: Profile; reload: () => void }
           </button>
         ) : (
           <>
+            <p style={{ fontSize: '1.15rem' }}>
+              Your claim code: <strong>{code}</strong>
+            </p>
             <p>
-              Your code: <strong>{code}</strong>
+              <strong>Save this code somewhere safe before you claim.</strong>{' '}
+              It is the proof this claim is yours if it is ever disputed,
+              and it cannot be shown again.
             </p>
             <button type="button" className="btn" onClick={verify} disabled={busy}>
-              {busy ? 'Working…' : 'I pasted it, verify and claim'}
+              {busy ? 'Working…' : 'Claim my looks'}
             </button>
           </>
         )}

@@ -3,19 +3,20 @@ import { requireProfile, sendAccountMessage } from '@/lib/auth-server';
 import { extractHandle, normalizeSocialUrl } from '@/lib/social-url';
 import { notifyContestedClaim } from '@/lib/notify';
 
-// Claiming guest looks with a one time bio code (Ethan, Dec 2026).
+// Claiming guest looks with a one time claim code (Ethan, Dec 2026).
 // POST with no body: generate a fresh code for the signed in profile.
 // POST with { action: 'verify', socialUrl, platform }: the holder
-// confirms the code is in their social bio, and the looks credited to
-// that social account are linked. We never ask for, and never receive,
-// a social media password.
+// claims the social account, and the looks credited to that social
+// account are linked. We never ask for, and never receive, a social
+// media password.
 //
-// Honest limit: there is no approved way for this site to read a bio
-// on Instagram or the other platforms, so the code works as a signed
-// declaration plus the checks below. If another verified account
-// already claims the same social account, the claim is contested: the
-// claiming profile and its looks are hidden right away and the claim
-// waits for manual review, the same hide first rule as removals.
+// The code is the holder's proof of claim: they are told to save it
+// somewhere safe, and it stays stored on the profile after a
+// successful claim so it can be checked if the claim is ever
+// disputed. If another verified account already claims the same
+// social account, the claim is contested: the claiming profile and
+// its looks are hidden right away and the claim waits for manual
+// review, the same hide first rule as removals.
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_TTL_MS = 48 * 60 * 60 * 1000;
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
     .maybeSingle();
   if (!fresh?.claim_code) {
     return NextResponse.json(
-      { error: 'Please get a claim code first, then paste it in your social bio.' },
+      { error: 'Please get your claim code first, then claim.' },
       { status: 400 },
     );
   }
@@ -173,14 +174,15 @@ export async function POST(req: Request) {
     note: `Linked ${matches.length} look(s).`,
     resolved_at: new Date().toISOString(),
   });
+  // The claim code stays on the profile after a successful claim:
+  // it is the holder's proof that the claim is theirs if it is ever
+  // disputed, so it is not cleared here.
   const { error: updateError } = await admin
     .from('profiles')
     .update({
       social_url: socialUrl,
       social_platform: platform,
       claim_verified_at: new Date().toISOString(),
-      claim_code: null,
-      claim_code_expires_at: null,
     })
     .eq('id', profile.id);
   if (updateError) {
