@@ -41,7 +41,7 @@ export default function ProfileView({
       <div className="profile-banner-row">
         <div className="profile-identity">
           {profile.avatarUrl ? (
-            <img className="avatar large" src={profile.avatarUrl} alt={`${profile.displayName} profile picture`} width={96} height={96} />
+            <img className="avatar large" src={profile.avatarUrl} alt={`${profile.displayName} profile picture`} width={144} height={144} />
           ) : (
             <span className="profile-hit-initial big-initial" aria-hidden="true">
               {profile.displayName.slice(0, 1).toUpperCase()}

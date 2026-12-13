@@ -8,6 +8,7 @@ import type { Badge } from '@/lib/badges';
 import BadgeList from '@/components/BadgeList';
 import ArmoryForm from '@/components/ArmoryForm';
 import AvatarCropper from '@/components/AvatarCropper';
+import BannerCropper from '@/components/BannerCropper';
 import { buildSocialUrl } from '@/components/SubmitForm';
 
 type OwnLook = {
@@ -171,7 +172,7 @@ export default function AccountDashboard() {
     <>
       <div className="profile-head">
         {profile.avatarUrl ? (
-          <img className="avatar" src={profile.avatarUrl} alt="" width={72} height={72} />
+          <img className="avatar" src={profile.avatarUrl} alt="" width={96} height={96} />
         ) : (
           <span className="profile-hit-initial big-initial" aria-hidden="true">
             {profile.displayName.slice(0, 1).toUpperCase()}
@@ -768,16 +769,39 @@ function SettingsTab({ profile, reload }: { profile: Profile; reload: () => void
   );
 }
 
+type StagedMedia = { blob: Blob; url: string };
+
 function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => void }) {
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [bio, setBio] = useState(profile.bio ?? '');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A picked profile picture opens the drag to position editor
-  // first (AvatarCropper) and only uploads once the holder confirms
-  // the framing. The banner still uploads directly.
+  const [saving, setSaving] = useState(false);
+  // A picked profile picture or banner opens its drag to position
+  // editor first (AvatarCropper / BannerCropper). Confirming the
+  // framing only STAGES the cropped image here: nothing uploads
+  // until Save settings is pressed, so the holder can check the
+  // live preview below first and discard a staged image instead.
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [stagedAvatar, setStagedAvatar] = useState<StagedMedia | null>(null);
+  const [stagedBanner, setStagedBanner] = useState<StagedMedia | null>(null);
+  // Mirror of the staged object URLs so they can all be revoked
+  // when the settings tab unmounts, whichever state they are in.
+  const stagedUrlsRef = useRef<{ avatar: string | null; banner: string | null }>({
+    avatar: null,
+    banner: null,
+  });
+
+  useEffect(() => {
+    const urls = stagedUrlsRef.current;
+    return () => {
+      if (urls.avatar) URL.revokeObjectURL(urls.avatar);
+      if (urls.banner) URL.revokeObjectURL(urls.banner);
+    };
+  }, []);
 
   function closeAvatarEditor() {
     setAvatarFile(null);
@@ -785,30 +809,84 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
     if (avatarInputRef.current) avatarInputRef.current.value = '';
   }
 
+  function closeBannerEditor() {
+    setBannerFile(null);
+    if (bannerInputRef.current) bannerInputRef.current.value = '';
+  }
+
+  function stageMedia(kind: 'avatar' | 'banner', blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const prev = stagedUrlsRef.current[kind];
+    if (prev) URL.revokeObjectURL(prev);
+    stagedUrlsRef.current[kind] = url;
+    if (kind === 'avatar') setStagedAvatar({ blob, url });
+    else setStagedBanner({ blob, url });
+  }
+
+  function discardStaged(kind: 'avatar' | 'banner') {
+    const prev = stagedUrlsRef.current[kind];
+    if (prev) URL.revokeObjectURL(prev);
+    stagedUrlsRef.current[kind] = null;
+    if (kind === 'avatar') setStagedAvatar(null);
+    else setStagedBanner(null);
+  }
+
+  function clearStaged() {
+    discardStaged('avatar');
+    discardStaged('banner');
+  }
+
   function confirmAvatar(blob: Blob) {
-    const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+    stageMedia('avatar', blob);
     closeAvatarEditor();
-    void uploadMedia('avatar', file);
+  }
+
+  function confirmBanner(blob: Blob) {
+    stageMedia('banner', blob);
+    closeBannerEditor();
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const res = await accountFetch('/api/account/me', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ displayName: displayName.trim(), bio }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(json.error || 'Could not save.');
-      return;
+    setError(null);
+    setMessage(null);
+    setSaving(true);
+    try {
+      const res = await accountFetch('/api/account/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: displayName.trim(), bio }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || 'Could not save.');
+        return;
+      }
+      // Staged photos upload as part of the save, avatar first,
+      // then the banner. If one fails, uploadMedia has already
+      // set the error and the staged image stays staged so the
+      // holder can fix the problem and press save again.
+      if (stagedAvatar) {
+        const file = new File([stagedAvatar.blob], 'avatar.jpg', { type: 'image/jpeg' });
+        if (!(await uploadMedia('avatar', file))) return;
+      }
+      if (stagedBanner) {
+        const file = new File([stagedBanner.blob], 'banner.jpg', { type: 'image/jpeg' });
+        if (!(await uploadMedia('banner', file))) return;
+      }
+      clearStaged();
+      setMessage('Saved.');
+      reload();
+    } finally {
+      setSaving(false);
     }
-    setMessage('Saved.');
-    reload();
   }
 
-  async function uploadMedia(kind: 'avatar' | 'banner', file: File | null) {
-    if (!file) return;
+  // Uploads one photo through the media route. Returns true on
+  // success; on failure it sets the error line and returns false
+  // so the caller can stop and keep any staged image in place.
+  async function uploadMedia(kind: 'avatar' | 'banner', file: File | null): Promise<boolean> {
+    if (!file) return false;
     const data = new FormData();
     data.append('kind', kind);
     data.append('photo', file);
@@ -816,10 +894,9 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(json.error || 'Could not save that photo.');
-      return;
+      return false;
     }
-    setMessage(kind === 'avatar' ? 'Profile picture saved.' : 'Banner saved.');
-    reload();
+    return true;
   }
 
   async function toggle(field: string, value: boolean) {
@@ -830,6 +907,13 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
     });
     reload();
   }
+
+  // The preview shows the staged photo when there is one, and the
+  // saved photo otherwise, with the name and bio read live from
+  // the form fields above as the holder types.
+  const previewAvatarUrl = stagedAvatar?.url ?? profile.avatarUrl;
+  const previewBannerUrl = stagedBanner?.url ?? profile.bannerUrl;
+  const previewName = displayName.trim() || profile.displayName;
 
   return (
     <form className="stack" onSubmit={save}>
@@ -850,9 +934,59 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
       {avatarFile && (
         <AvatarCropper file={avatarFile} onCancel={closeAvatarEditor} onConfirm={confirmAvatar} />
       )}
+      {stagedAvatar && (
+        <p className="count" style={{ margin: 0 }}>
+          New profile picture ready to save.{' '}
+          <button type="button" className="link-btn" onClick={() => discardStaged('avatar')}>
+            Discard
+          </button>
+        </p>
+      )}
       <label>Banner picture
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => uploadMedia('banner', e.target.files?.[0] ?? null)} />
+        <input ref={bannerInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setBannerFile(e.target.files?.[0] ?? null)} />
       </label>
+      {bannerFile && (
+        <BannerCropper file={bannerFile} onCancel={closeBannerEditor} onConfirm={confirmBanner} />
+      )}
+      {stagedBanner && (
+        <p className="count" style={{ margin: 0 }}>
+          New banner ready to save.{' '}
+          <button type="button" className="link-btn" onClick={() => discardStaged('banner')}>
+            Discard
+          </button>
+        </p>
+      )}
+      <div className="profile-preview">
+        <h4>Profile preview</h4>
+        <div className="profile-banner-row">
+          <div className="profile-identity">
+            {previewAvatarUrl ? (
+              <img className="avatar large" src={previewAvatarUrl} alt="" width={144} height={144} />
+            ) : (
+              <span className="profile-hit-initial big-initial" aria-hidden="true">
+                {previewName.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <h2>{previewName}</h2>
+            {profile.socialUrl && (
+              <p className="count">
+                <a href={profile.socialUrl} target="_blank" rel="noreferrer">
+                  {profile.socialUrl.replace(/^https?:\/\/(www\.)?/i, '')}
+                </a>
+              </p>
+            )}
+          </div>
+          {previewBannerUrl && (
+            <div className="profile-banner">
+              <img src={previewBannerUrl} alt="" />
+            </div>
+          )}
+        </div>
+        {bio.trim() && <p className="profile-bio">{bio}</p>}
+        <p className="count" style={{ margin: 0 }}>
+          This is how your profile will look. Changes are not live until you save.
+        </p>
+      </div>
       <label className="check">
         <input
           type="checkbox"
@@ -877,7 +1011,9 @@ function ProfileSettings({ profile, reload }: { profile: Profile; reload: () => 
         />
         <span>Show the Most Recent Cosplay flare on my looks.</span>
       </label>
-      <button className="btn" type="submit">Save settings</button>
+      <button className="btn" type="submit" disabled={saving}>
+        {saving ? 'Saving...' : 'Save settings'}
+      </button>
       {profile.profilePublic && (
         <p className="count">
           Your profile page: <Link href={`/cosplayer/${profile.slug}`}>/cosplayer/{profile.slug}</Link>

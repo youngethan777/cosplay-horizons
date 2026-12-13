@@ -215,9 +215,12 @@ fieldset.variant input[type="text"], fieldset.variant input:not([type="radio"]) 
 .profile-banner-row { display: flex; gap: 16px; align-items: stretch; margin-bottom: 12px; }
 .profile-identity { flex: 0 0 auto; text-align: left; }
 .profile-identity h2 { margin: 8px 0 2px; }
-.profile-banner { flex: 1 1 auto; min-width: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
-.profile-banner img { width: 100%; height: 100%; max-height: 180px; object-fit: cover; display: block; }
-.profile-bio { max-width: 68ch; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.profile-banner { flex: 1 1 auto; min-width: 0; height: 264px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.profile-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-bio { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.avatar.large { width: 144px; height: 144px; }
+.profile-identity .big-initial { width: 144px; height: 144px; font-size: 3rem; }
+.profile-head .big-initial { width: 96px; height: 96px; font-size: 2.4rem; }
 .badge.flare { background: var(--emerald-soft); color: var(--emerald-dark); }
 .flare-row { margin: 4px 0 14px; }
 .card-wrap { break-inside: avoid; }
@@ -271,6 +274,14 @@ fieldset.variant input[type="text"], fieldset.variant input:not([type="radio"]) 
 .avatar-cropper-zoom { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 260px; }
 .avatar-cropper-zoom input { flex: 1; accent-color: var(--accent); }
 .avatar-cropper-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.banner-cropper-stage { position: relative; width: 100%; max-width: 780px; aspect-ratio: 3 / 1; border-radius: 12px; overflow: hidden; background: #e2e8f0; touch-action: none; box-shadow: 0 0 0 2px var(--line); }
+.banner-cropper-stage img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+.banner-cropper .avatar-cropper-zoom { max-width: 420px; }
+.link-btn { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+.profile-preview { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #f8fafc; display: grid; gap: 10px; }
+.profile-preview h4 { margin: 0; }
+.profile-preview .profile-banner-row { margin-bottom: 0; }
+.profile-preview .profile-bio { margin: 0; }
 footer.site { border-top: 1px solid var(--line); background: #fff; }
 footer.site .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px; color: var(--muted); font-size: 0.9rem; display: flex; gap: 16px; flex-wrap: wrap; }
 .prose { max-width: 72ch; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
@@ -289,5 +300,6 @@ footer.site .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px; color
   .viewer-thumb img { width: 60px; height: 80px; }
   .preview-item { flex-wrap: wrap; }
   .preview-item .actions { flex-direction: row; flex-wrap: wrap; flex-basis: 100%; }
+  .profile-banner { height: 170px; }
   .btn, .cta { min-height: 44px; }
 }
