@@ -43,6 +43,7 @@ export function CosplayCard({ cosplay }: { cosplay: Cosplay }) {
               {variantDisplayName(cosplay.variantType, cosplay.variantLabel)}
             </span>
           )}
+          {cosplay.isOc && <span className="badge">Original Character</span>}
           {cosplay.event && <span className="badge">{cosplay.event}</span>}
         </p>
       </div>

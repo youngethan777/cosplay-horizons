@@ -1,4 +1,4 @@
-import { loadCosplays } from '@/lib/supabase';
+import { loadCosplays, loadPublicProfiles } from '@/lib/supabase';
 import { MAIN_SERIES_LIST, SERIES_LIST, SPECIFIC_SERIES_BY_MAIN } from '@/lib/data';
 import { getCoverPhoto } from '@/lib/types';
 import Gallery from '@/components/Gallery';
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const cosplays = await loadCosplays();
+  const profiles = await loadPublicProfiles();
   const seriesList =
     SERIES_LIST.length > 0
       ? SERIES_LIST
@@ -61,6 +62,7 @@ export default async function HomePage() {
         seriesList={seriesList}
         mainSeriesList={mainSeriesList}
         specificSeriesByMain={SPECIFIC_SERIES_BY_MAIN}
+        profiles={profiles}
       />
     </>
   );

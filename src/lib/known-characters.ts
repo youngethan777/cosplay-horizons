@@ -65,6 +65,62 @@ export type LastNameCheck =
   | { kind: 'unknown-single' }
   | { kind: 'none' };
 
+/** Small Levenshtein distance, used for search suggestions. */
+export function editDistance(a: string, b: string): number {
+  const s = a.toLowerCase();
+  const t = b.toLowerCase();
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  let prev = Array.from({ length: t.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= s.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= t.length; j++) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (s[i - 1] === t[j - 1] ? 0 : 1),
+      );
+    }
+    prev = cur;
+  }
+  return prev[t.length];
+}
+
+/**
+ * Suggest character names for a search that found nothing, the
+ * cosplay.com lesson: a small misspelling should not make a character
+ * unfindable. Candidates are the known characters plus any character
+ * names the caller passes in (usually the characters in the gallery).
+ * A candidate qualifies when it is within edit distance 2 of the
+ * query, or when the query is within distance 2 of the candidate's
+ * first name. Returns at most `limit` names, closest first.
+ */
+export function suggestCharacterNames(
+  query: string,
+  extraCandidates: string[] = [],
+  limit = 3,
+): string[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 3) return [];
+  const candidates = new Map<string, string>();
+  for (const c of KNOWN_CHARACTERS) candidates.set(c.fullName.toLowerCase(), c.fullName);
+  for (const name of extraCandidates) {
+    const clean = name.trim();
+    if (clean) candidates.set(clean.toLowerCase(), clean);
+  }
+  const scored: { name: string; distance: number }[] = [];
+  for (const [lower, name] of candidates) {
+    if (lower === q) continue;
+    const full = editDistance(q, lower);
+    const first = editDistance(q, firstNameOf(name).toLowerCase());
+    const distance = Math.min(full, first);
+    if (distance <= 2) scored.push({ name, distance });
+  }
+  scored.sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name));
+  return scored.slice(0, limit).map((s) => s.name);
+}
+
 export function checkCharacterLastName(typed: string): LastNameCheck {
   const name = typed.trim();
   if (!name) return { kind: 'none' };

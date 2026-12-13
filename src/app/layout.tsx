@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Baloo_2 } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import Logo from '@/components/Logo';
+import NavAccount from '@/components/NavAccount';
 import './globals.css';
 
 const bubbleFont = Baloo_2({
@@ -41,8 +42,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="nav-wrap">
               <Link href="/">Gallery</Link>
               <Link href="/submit">Submission</Link>
+              <Link href="/armory">Armory</Link>
+              <Link href="/cosplayers">Cosplayers</Link>
               <Link href="/remove">Remove</Link>
               <Link href="/contact">Contact</Link>
+              <Link href="/signup">Create an Account</Link>
+              <NavAccount />
             </div>
           </nav>
         </header>
@@ -54,6 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               different worlds.
             </span>
             <Link href="/privacy">Privacy &amp; Terms</Link>
+            <Link href="/faq">FAQ &amp; Rules</Link>
+            <Link href="/badges">Badges</Link>
             <Link href="/contact">Contact</Link>
           </div>
         </footer>

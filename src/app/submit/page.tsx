@@ -1,4 +1,4 @@
-import SubmitForm from '@/components/SubmitForm';
+import SubmitChoice from '@/components/SubmitChoice';
 export const metadata = { title: 'Submission: Cosplay Horizons' };
 export default function SubmitPage() {
   return (
@@ -11,14 +11,15 @@ export default function SubmitPage() {
       </p>
       <p style={{ maxWidth: '68ch' }}>
         Cosplayers can submit up to five photos per submission. Choose your
-        favorite as the cover photo to shine bright on the horizon and tell
-        us who deserves all the credit.
+        favorite solo shot as the cover photo to shine bright on the
+        horizon and tell us who deserves all the credit.
       </p>
       <p style={{ maxWidth: '68ch' }}>
-        To ensure that only appropriate photos are getting submitted, your
-        submission will go through an approval. Thank you for your patience.
+        Post as a guest with no account, or post with an account and have
+        your cosplay go live right away. Guest submissions go through an
+        approval first. Thank you for your patience.
       </p>
-      <SubmitForm />
+      <SubmitChoice />
     </>
   );
 }

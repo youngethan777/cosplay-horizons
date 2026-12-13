@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { loadCosplayById, loadCosplays } from '@/lib/supabase';
+import {
+  loadCosplayById,
+  loadCosplays,
+  loadProfileById,
+  loadProfileLooks,
+} from '@/lib/supabase';
 import { getCoverPhoto, getPhotoUrls, variantDisplayName } from '@/lib/types';
+import { computeFlareMap, FLARE_LABELS } from '@/lib/badges';
 import PhotoViewer from '@/components/PhotoViewer';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +29,27 @@ export default async function CosplayDetailPage({
   if (!cosplay) notFound();
   const photos = getPhotoUrls(cosplay);
   const cover = getCoverPhoto(cosplay);
+
+  // Photo Flares: shown here and on the profile, never on gallery
+  // cards. Holder chosen flares sit on the look itself; the automatic
+  // ones are computed from the owner's live looks.
+  let flares: string[] = [];
+  let ownerSlug: string | null = null;
+  let ownerPublic = false;
+  if (cosplay.ownerId) {
+    const profile = await loadProfileById(cosplay.ownerId);
+    if (profile) {
+      ownerSlug = profile.slug;
+      ownerPublic = profile.profilePublic && !profile.deletedAt;
+      const ownerLooks = await loadProfileLooks(profile);
+      const map = computeFlareMap(ownerLooks, profile);
+      flares = (map.get(cosplay.id) ?? []).map((kind) => FLARE_LABELS[kind]);
+    }
+  }
+  if (flares.length === 0) {
+    if (cosplay.flareFirst) flares.push(FLARE_LABELS.first);
+    if (cosplay.flareFavorite) flares.push(FLARE_LABELS.favorite);
+  }
 
   return (
     <article>
@@ -48,6 +75,12 @@ export default async function CosplayDetailPage({
               <span>{cosplay.character}</span>
             </div>
           )}
+          {cosplay.description && (
+            <div className="description under-photos">
+              <h3>About this cosplay</h3>
+              <p>{cosplay.description}</p>
+            </div>
+          )}
         </div>
         <div className="meta">
           <h2 style={{ marginTop: 0 }}>{cosplay.character}</h2>
@@ -58,11 +91,22 @@ export default async function CosplayDetailPage({
                 {variantDisplayName(cosplay.variantType, cosplay.variantLabel)}
               </span>
             )}
+            {cosplay.isOc && <span className="badge">Original Character</span>}
+            {flares.map((flare) => (
+              <span key={flare} className="badge flare">
+                {flare}
+              </span>
+            ))}
           </p>
           <dl>
             <dt>Cosplayer</dt>
             <dd>
-              {cosplay.cosplayer} · {cosplay.cosplayerHandle}
+              {ownerPublic && ownerSlug ? (
+                <Link href={`/cosplayer/${ownerSlug}`}>{cosplay.cosplayer}</Link>
+              ) : (
+                cosplay.cosplayer
+              )}{' '}
+              · {cosplay.cosplayerHandle}
             </dd>
             <dt>Instagram</dt>
             <dd>
@@ -96,12 +140,6 @@ export default async function CosplayDetailPage({
                 'Not listed, ask via the cosplayer’s Instagram'
               )}
             </dd>
-            {cosplay.notes && (
-              <>
-                <dt>Notes</dt>
-                <dd>{cosplay.notes}</dd>
-              </>
-            )}
           </dl>
           <a
             className="cta"

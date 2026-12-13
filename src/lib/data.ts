@@ -33,6 +33,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 2,
@@ -54,6 +59,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 3,
@@ -75,6 +85,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: true,
     isFirstCosplay: false,
     notes: "Ethan's favourite cosplay so far.",
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 4,
@@ -96,6 +111,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 5,
@@ -117,6 +137,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 6,
@@ -138,6 +163,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 7,
@@ -159,6 +189,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 8,
@@ -180,6 +215,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: 'Neptune Vasilias.',
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 9,
@@ -201,6 +241,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 10,
@@ -221,7 +266,12 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     variantLabel: null,
     isFavorite: false,
     isFirstCosplay: false,
-    notes: 'Original character, generic rogue / archer based on Ethan’s D&D character.',
+    notes: null,
+    description: 'Original character, generic rogue / archer based on Ethan’s D&D character.',
+    isOc: true,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 11,
@@ -243,6 +293,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 12,
@@ -264,6 +319,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: false,
     notes: null,
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
   {
     id: 13,
@@ -285,6 +345,11 @@ export const SEEDED_COSPLAYS: Cosplay[] = [
     isFavorite: false,
     isFirstCosplay: true,
     notes: "Ethan's first cosplay.",
+    description: null,
+    isOc: false,
+    ownerId: null,
+    flareFirst: false,
+    flareFavorite: false,
   },
 ];
 
@@ -340,6 +405,17 @@ export function searchCosplays(list: Cosplay[], query: string): Cosplay[] {
       c.series.toLowerCase().includes(q) ||
       (c.mainSeries ?? '').toLowerCase().includes(q),
   );
+}
+
+/**
+ * Event filter (V2): plain text box like the series boxes, partial,
+ * case-insensitive match on the event or convention name, so "Expo"
+ * matches "Anime Expo 2026". Empty text means no filter.
+ */
+export function filterByEvent(list: Cosplay[], event: string): Cosplay[] {
+  const q = event.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((c) => (c.event ?? '').toLowerCase().includes(q));
 }
 
 export function filterBySeries(list: Cosplay[], series: string): Cosplay[] {

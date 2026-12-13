@@ -4,6 +4,8 @@ import type { VariantType } from '@/lib/types';
 import { MAIN_SERIES_LIST, SERIES_LIST } from '@/lib/data';
 import { checkCharacterLastName } from '@/lib/known-characters';
 import { extractHandle } from '@/lib/social-url';
+import { accountFetch } from '@/lib/auth-client';
+import { DESCRIPTION_MAX_LENGTH } from '@/lib/uploads-shared';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -116,7 +118,7 @@ const SOCIAL_PLATFORMS: { value: SocialPlatform; label: string }[] = [
 // handle out of it, so the result is never a doubled address. For
 // Other, the field holds a full link, and https:// is added when it
 // is missing.
-function buildSocialUrl(platform: SocialPlatform, raw: string): string {
+export function buildSocialUrl(platform: SocialPlatform, raw: string): string {
   const value = raw.trim();
   if (!value) return '';
   if (platform === 'other') {
@@ -145,15 +147,30 @@ function displaySocialUrl(url: string): string {
   return url.replace(/^https?:\/\/(www\.)?/i, '');
 }
 
-export default function SubmitForm() {
+export type SubmitFormProps = {
+  mode?: 'guest' | 'account';
+  profileName?: string;
+  profileSocialUrl?: string | null;
+};
+
+export default function SubmitForm({
+  mode = 'guest',
+  profileName,
+  profileSocialUrl,
+}: SubmitFormProps) {
+  const accountMode = mode === 'account';
   const [files, setFiles] = useState<PreviewFile[]>([]);
   const [character, setCharacter] = useState('');
   const [mainSeries, setMainSeries] = useState('');
+  const [series, setSeries] = useState('');
+  const [isOc, setIsOc] = useState(false);
+  const [description, setDescription] = useState('');
   const [noLastName, setNoLastName] = useState(false);
   const [variantType, setVariantType] = useState<VariantType>('traditional');
   const [variantLabel, setVariantLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [postedId, setPostedId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [cosplayerPlatform, setCosplayerPlatform] =
     useState<SocialPlatform>('instagram');
@@ -201,9 +218,9 @@ export default function SubmitForm() {
 
   const lastNameCheck = checkCharacterLastName(character);
   const showLastNameSuggestion =
-    lastNameCheck.kind === 'suggest' && !noLastName;
+    !isOc && lastNameCheck.kind === 'suggest' && !noLastName;
   const showUnknownSingleNote =
-    lastNameCheck.kind === 'unknown-single' && !noLastName;
+    !isOc && lastNameCheck.kind === 'unknown-single' && !noLastName;
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     addFiles(e.target.files);
@@ -256,15 +273,24 @@ export default function SubmitForm() {
       return;
     }
     if (!character.trim()) {
-      setError('Please enter the character name.');
+      setError(isOc ? 'Please enter your OC name.' : 'Please enter the character name.');
+      return;
+    }
+    if (!series.trim() && !mainSeries.trim()) {
+      setError(isOc ? 'Please enter a genre or OC source.' : 'Please enter a series.');
       return;
     }
     data.set('character', character.trim());
-    data.set('mainSeries', mainSeries.trim());
+    data.set('mainSeries', isOc ? '' : mainSeries.trim());
+    data.set('series', series.trim());
+    data.set('isOc', isOc ? 'true' : 'false');
+    data.set('description', description.trim());
     data.set('noLastName', noLastName ? 'true' : 'false');
     data.set('variantType', variantType);
     data.set('variantLabel', variantType === 'other' ? variantLabel.trim() : '');
-    data.set('instagramUrl', buildSocialUrl(cosplayerPlatform, cosplayerHandle));
+    if (!accountMode) {
+      data.set('instagramUrl', buildSocialUrl(cosplayerPlatform, cosplayerHandle));
+    }
     data.set(
       'photographerUrl',
       buildSocialUrl(photographerPlatform, photographerHandle),
@@ -278,7 +304,9 @@ export default function SubmitForm() {
       for (const file of compressed) {
         data.append('photo', file);
       }
-      const res = await fetch('/api/submissions', { method: 'POST', body: data });
+      const res = accountMode
+        ? await accountFetch('/api/account/posts', { method: 'POST', body: data })
+        : await fetch('/api/submissions', { method: 'POST', body: data });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 413) {
@@ -287,6 +315,9 @@ export default function SubmitForm() {
           setError(json.error || 'Something went wrong. Please try again.');
         }
         return;
+      }
+      if (accountMode && typeof json.cosplayId === 'number') {
+        setPostedId(json.cosplayId);
       }
       form.reset();
       setFiles((prev) => {
@@ -297,6 +328,9 @@ export default function SubmitForm() {
       setVariantLabel('');
       setCharacter('');
       setMainSeries('');
+      setSeries('');
+      setIsOc(false);
+      setDescription('');
       setNoLastName(false);
       setCosplayerPlatform('instagram');
       setCosplayerHandle('');
@@ -313,18 +347,27 @@ export default function SubmitForm() {
   if (done) {
     return (
       <div className="confirmation" role="status" ref={confirmationRef}>
-        <h2>You did it</h2>
+        <h2>{accountMode ? 'Your cosplay is live' : 'You did it'}</h2>
         <p>
-          Thanks, your submission was received and is waiting for review. We
-          will only publish it after checking it.
+          {accountMode
+            ? 'Thanks, your cosplay was posted and is in the gallery now. It will still go through the regular check, and we will message your account here if anything needs fixing.'
+            : 'Thanks, your submission was received and is waiting for review. We will only publish it after checking it.'}
         </p>
         <div className="confirmation-actions">
+          {accountMode && postedId !== null && (
+            <a className="btn" href={`/cosplay/${postedId}`}>
+              View your cosplay
+            </a>
+          )}
           <button
             type="button"
             className="btn"
-            onClick={() => setDone(false)}
+            onClick={() => {
+              setDone(false);
+              setPostedId(null);
+            }}
           >
-            Submit another cosplay
+            {accountMode ? 'Post another cosplay' : 'Submit another cosplay'}
           </button>
           <a className="btn secondary" href="/">
             Back to the gallery
@@ -347,10 +390,11 @@ export default function SubmitForm() {
       <label>
         Photos, upload from your camera roll or files
         <span className="hint">
-          Up to {MAX_PHOTOS} photos, JPG, PNG, WebP, or GIF. Photos are
-          resized automatically before they are sent. The first
-          photo is the cover shown in the gallery; you can reorder them
-          below. These are the photos we will show, not a link.
+          Up to {MAX_PHOTOS} photos, JPG, PNG, WebP, or GIF. Choose your
+          favorite solo shot as the cover photo. The cover must be a solo
+          shot of the credited cosplayer. The photos after the cover may
+          be group shots. Photos are resized automatically before they
+          are sent. These are the photos we will show, not a link.
         </span>
         <input
           ref={inputRef}
@@ -409,6 +453,19 @@ export default function SubmitForm() {
         </div>
       )}
 
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={isOc}
+          onChange={(e) => setIsOc(e.target.checked)}
+        />
+        <span>
+          This is an original character (OC). For your own characters from
+          your books or comics, self insert characters, Lolita, steampunk,
+          and similar.
+        </span>
+      </label>
+
       <fieldset className="variant">
         <legend>Variant</legend>
         {(
@@ -445,11 +502,11 @@ export default function SubmitForm() {
         )}
       </fieldset>
 
-      <label>Character
+      <label>{isOc ? 'OC name' : 'Character'}
         <input
           name="character"
           required
-          placeholder="e.g. Agate Crosner"
+          placeholder={isOc ? 'e.g. Ray Cro Glamor' : 'e.g. Agate Crosner'}
           value={character}
           onChange={(e) => {
             setCharacter(e.target.value);
@@ -476,7 +533,7 @@ export default function SubmitForm() {
           </button>
         </p>
       )}
-      {noLastName && (
+      {noLastName && !isOc && (
         <p className="count" role="status">
           Noted, this character has no last name.
         </p>
@@ -487,69 +544,110 @@ export default function SubmitForm() {
           submit with just a first name.
         </p>
       )}
-      <label>Main series
-        <span className="hint">The wide category, e.g. Trails or Fire Emblem. Pick from the list or type a new one.</span>
+      {!isOc && (
+        <label>Main series
+          <span className="hint">The wide category, e.g. Trails or Fire Emblem. Pick from the list or type a new one.</span>
+          <input
+            name="mainSeries"
+            list="main-series-suggestions"
+            placeholder="e.g. Trails"
+            value={mainSeries}
+            onChange={(e) => setMainSeries(e.target.value)}
+          />
+          <datalist id="main-series-suggestions">
+            {MAIN_SERIES_LIST.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        </label>
+      )}
+      <label>{isOc ? 'Genre or OC source' : 'Specific series'}
+        <span className="hint">
+          {isOc
+            ? 'Where this character comes from, e.g. my novel, D&D, Lolita, steampunk.'
+            : 'Optional, the specific series, e.g. Fire Emblem Three Houses.'}
+        </span>
         <input
-          name="mainSeries"
-          list="main-series-suggestions"
-          placeholder="e.g. Trails"
-          value={mainSeries}
-          onChange={(e) => setMainSeries(e.target.value)}
+          name="series"
+          list="specific-series-suggestions"
+          placeholder={isOc ? 'e.g. D&D original' : 'e.g. Fire Emblem Three Houses'}
+          value={series}
+          onChange={(e) => setSeries(e.target.value)}
+          required={isOc}
         />
-        <datalist id="main-series-suggestions">
-          {MAIN_SERIES_LIST.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-      </label>
-      <label>Specific series
-        <span className="hint">Optional, the specific series, e.g. Fire Emblem Three Houses.</span>
-        <input name="series" list="specific-series-suggestions" placeholder="e.g. Fire Emblem Three Houses" />
         <datalist id="specific-series-suggestions">
           {SERIES_LIST.map((s) => (
             <option key={s} value={s} />
           ))}
         </datalist>
       </label>
-      <label>Cosplayer display name
-        <span className="hint">This is the name shown publicly with your photo. Use your cosplay name, not your real name, if you prefer. For example, Camel Cosplays or XXX Cosplays.</span>
-        <input name="cosplayer" required placeholder="e.g. Camel Cosplays" />
+
+      <label>Description, facts, or notes about this cosplay (optional)
+        <span className="hint">
+          Anything you want people to know about this look. Up to{' '}
+          {DESCRIPTION_MAX_LENGTH} characters.
+        </span>
+        <textarea
+          name="description"
+          rows={4}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="e.g. The cloak was thrifted and the shield is foam."
+        />
+        <span className="count">{description.length} of {DESCRIPTION_MAX_LENGTH}</span>
       </label>
-      <label>Your social link (optional)
-        <span className="hint">This is the credit link for you, the cosplayer. It is shown next to your photo so people can find you. Pick your platform and type just your handle. No need to type the full link.</span>
-        <select
-          name="cosplayerPlatform"
-          value={cosplayerPlatform}
-          onChange={(e) => setCosplayerPlatform(e.target.value as SocialPlatform)}
-        >
-          {SOCIAL_PLATFORMS.map((p) => (
-            <option key={p.value} value={p.value}>{p.label}</option>
-          ))}
-        </select>
-        {cosplayerPlatform === 'other' ? (
-          <input
-            name="cosplayerHandle"
-            value={cosplayerHandle}
-            onChange={(e) => setCosplayerHandle(e.target.value)}
-            placeholder="example.com/yourpage"
-            aria-label="Full link"
-          />
-        ) : (
-          <input
-            name="cosplayerHandle"
-            value={cosplayerHandle}
-            onChange={(e) => setCosplayerHandle(e.target.value)}
-            placeholder="@yourhandle"
-            aria-label="Your handle"
-          />
-        )}
-        {cosplayerPlatform === 'other' && (
-          <span className="hint">Full link, for example example.com/yourpage. We will add https:// for you if it is missing.</span>
-        )}
-        {cosplayerUrl && (
-          <span className="hint">This will link to {displaySocialUrl(cosplayerUrl)}</span>
-        )}
-      </label>
+
+      {accountMode ? (
+        <p className="count">
+          Posting as {profileName ?? 'your account'}
+          {profileSocialUrl
+            ? `. Your credit link is ${displaySocialUrl(profileSocialUrl)}.`
+            : '. Add a social link in your account settings to be credited with a link.'}
+        </p>
+      ) : (
+        <>
+          <label>Cosplayer display name
+            <span className="hint">This is the name shown publicly with your photo. Use your cosplay name, not your real name, if you prefer. For example, Camel Cosplays or XXX Cosplays.</span>
+            <input name="cosplayer" required placeholder="e.g. Camel Cosplays" />
+          </label>
+          <label>Your social link (optional)
+            <span className="hint">This is the credit link for you, the cosplayer. It is shown next to your photo so people can find you. Pick your platform and type just your handle. No need to type the full link.</span>
+            <select
+              name="cosplayerPlatform"
+              value={cosplayerPlatform}
+              onChange={(e) => setCosplayerPlatform(e.target.value as SocialPlatform)}
+            >
+              {SOCIAL_PLATFORMS.map((p) => (
+                <option key={p.value} value={p.value}>{p.label}</option>
+              ))}
+            </select>
+            {cosplayerPlatform === 'other' ? (
+              <input
+                name="cosplayerHandle"
+                value={cosplayerHandle}
+                onChange={(e) => setCosplayerHandle(e.target.value)}
+                placeholder="example.com/yourpage"
+                aria-label="Full link"
+              />
+            ) : (
+              <input
+                name="cosplayerHandle"
+                value={cosplayerHandle}
+                onChange={(e) => setCosplayerHandle(e.target.value)}
+                placeholder="@yourhandle"
+                aria-label="Your handle"
+              />
+            )}
+            {cosplayerPlatform === 'other' && (
+              <span className="hint">Full link, for example example.com/yourpage. We will add https:// for you if it is missing.</span>
+            )}
+            {cosplayerUrl && (
+              <span className="hint">This will link to {displaySocialUrl(cosplayerUrl)}</span>
+            )}
+          </label>
+        </>
+      )}
       <label>Event (optional)<input name="event" placeholder="e.g. Anime Expo 2026" /></label>
       <label>Date (optional)<input name="date" placeholder="e.g. Jul 2026" /></label>
       <label>Photographer name (optional)<input name="photographer" placeholder="Who took the photo?" /></label>
@@ -591,8 +689,14 @@ export default function SubmitForm() {
       <label className="check"><input type="checkbox" name="consent" required />
         <span>I confirm this is my cosplay and I understand Cosplay Horizons will show it publicly with credit, and will remove it if the cosplayer asks.</span>
       </label>
-      <button className="btn" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send submission'}</button>
-      <p className="count">Submissions are reviewed before they appear in the gallery.</p>
+      <button className="btn" type="submit" disabled={busy}>
+        {busy ? 'Sending…' : accountMode ? 'Post my cosplay' : 'Send submission'}
+      </button>
+      <p className="count">
+        {accountMode
+          ? 'Account posts go live right away and are checked after posting.'
+          : 'Submissions are reviewed before they appear in the gallery.'}
+      </p>
     </form>
   );
 }

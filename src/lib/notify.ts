@@ -109,6 +109,25 @@ export async function notifyNewContactMessage(notice: ContactNotice): Promise<vo
   );
 }
 
+export async function notifyContestedClaim(notice: {
+  socialUrl: string;
+  profileId: string;
+}): Promise<void> {
+  const text = [
+    'A Cosplay Horizons account claim was flagged as contested.',
+    '',
+    `Social account: ${notice.socialUrl}`,
+    `Claiming profile id: ${notice.profileId}`,
+    '',
+    'The claiming profile and its looks were hidden automatically. Review it through the private admin API (claims) or the Supabase dashboard.',
+  ].join('\n');
+  await sendNotice(
+    'New Cosplay Horizons contested claim',
+    text,
+    { type: 'contested-claim', ...notice },
+  );
+}
+
 export async function notifyNewRemoval(notice: RemovalNotice): Promise<void> {
   const target = notice.cosplayId
     ? `cosplay id ${notice.cosplayId}`

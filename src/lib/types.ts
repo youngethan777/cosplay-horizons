@@ -37,7 +37,7 @@ export type Cosplay = {
   character: string;
   /** Wide category, e.g. "Trails". Series is the specific series. */
   mainSeries: string | null;
-  /** Specific series, e.g. "Trails in the Sky". */
+  /** Specific series, e.g. "Trails in the Sky". For OCs, the genre or OC source. */
   series: string;
   cosplayer: string;
   cosplayerHandle: string;
@@ -57,7 +57,17 @@ export type Cosplay = {
   variantLabel: string | null;
   isFavorite: boolean;
   isFirstCosplay: boolean;
+  /** Internal notes, never shown on the public site. */
   notes: string | null;
+  /** V2: public description written by the poster, shown under the photos. */
+  description: string | null;
+  /** V2: true when this look is an original character. */
+  isOc: boolean;
+  /** V2: profile id (uuid) of the account that owns this look, or null for guest looks. */
+  ownerId: string | null;
+  /** V2: holder chosen Photo Flares stored on the look itself. */
+  flareFirst: boolean;
+  flareFavorite: boolean;
 };
 
 /** Cover photo: first of photoUrls, falling back to the legacy photoUrl. */
@@ -77,7 +87,7 @@ export type Submission = {
   character: string;
   /** Wide category, e.g. "Trails" (optional on submit). */
   mainSeries: string | null;
-  /** Specific series, e.g. "Trails in the Sky". */
+  /** Specific series, e.g. "Trails in the Sky". For OCs, the genre or OC source. */
   series: string;
   cosplayer: string;
   instagramUrl: string | null;
@@ -96,6 +106,12 @@ export type Submission = {
   variantLabel: string | null;
   /** Submitter confirmed this character has no last name. */
   noLastName?: boolean;
+  /** V2: public description written by the poster. */
+  description?: string | null;
+  /** V2: true when this submission is an original character. */
+  isOc?: boolean;
+  /** V2: profile id when the submission came from an account, else null. */
+  ownerId?: string | null;
   consent: boolean;
   status: 'pending' | 'approved' | 'rejected';
   createdAt?: string;
@@ -110,4 +126,109 @@ export type TakedownRequest = {
   reason: string;
   status: 'open' | 'actioned' | 'declined';
   createdAt?: string;
+};
+
+/** V2: a Cosplay Horizons account profile. */
+export type Profile = {
+  /** Row id (uuid), or the slug for the seeded preview fallback. */
+  id: string;
+  /** Supabase Auth user id, or null for the seeded preview fallback. */
+  authUserId: string | null;
+  /** URL slug for /cosplayer/<slug>. */
+  slug: string;
+  displayName: string;
+  /** Credit link for the cosplayer, any platform. */
+  socialUrl: string | null;
+  socialPlatform: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  profilePublic: boolean;
+  claimVerifiedAt: string | null;
+  /** Holder toggles for the automatic Photo Flares. */
+  mostCosplayedOff: boolean;
+  mostRecentOff: boolean;
+  deletedAt: string | null;
+  /** How the account was deleted: looks left as guest entries, or everything deleted. */
+  deletionMode: 'leave' | 'delete-all' | null;
+  createdAt: string | null;
+};
+
+/** Lightweight profile shape used by search results and the A to Z index. */
+export type PublicProfile = {
+  slug: string;
+  displayName: string;
+  socialUrl: string | null;
+  avatarUrl: string | null;
+  lookCount: number;
+};
+
+export const PROP_TYPES = ['weapon', 'armor', 'mask', 'accessory'] as const;
+export type PropType = (typeof PROP_TYPES)[number];
+
+export function isPropType(value: unknown): value is PropType {
+  return (
+    typeof value === 'string' && (PROP_TYPES as readonly string[]).includes(value)
+  );
+}
+
+export function propTypeLabel(propType: PropType): string {
+  switch (propType) {
+    case 'weapon':
+      return 'Weapon';
+    case 'armor':
+      return 'Armor';
+    case 'mask':
+      return 'Mask';
+    case 'accessory':
+      return 'Accessory';
+  }
+}
+
+/** V2: one Armory post (a prop by an account holder). */
+export type ArmoryPost = {
+  id: number;
+  profileId: string | null;
+  /** Display name snapshot, so the credit survives profile changes. */
+  cosplayer: string;
+  /** Profile slug when the owner profile is public, for linking. */
+  ownerSlug: string | null;
+  propName: string;
+  propType: PropType;
+  character: string | null;
+  series: string | null;
+  cosplayId: number | null;
+  photoUrls: string[];
+  description: string | null;
+  createdAt: string | null;
+};
+
+/** V2: one blog article on a profile. */
+export type Article = {
+  id: number;
+  profileId: string | null;
+  title: string;
+  body: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+/** V2: one photo in a profile group photo album. */
+export type GroupPhoto = {
+  id: number;
+  profileId: string | null;
+  photoUrl: string;
+  caption: string | null;
+  createdAt: string | null;
+};
+
+/** V2: a message inside an account (check results, claim updates). */
+export type AccountMessage = {
+  id: string;
+  kind: string;
+  subject: string;
+  body: string;
+  relatedCosplayId: number | null;
+  readAt: string | null;
+  createdAt: string | null;
 };

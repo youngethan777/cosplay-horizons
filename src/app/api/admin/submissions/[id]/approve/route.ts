@@ -74,6 +74,11 @@ export async function POST(
       is_favorite: false,
       is_first_cosplay: false,
       notes: null,
+      // V2 fields carried over from the submission.
+      description: submission.description ?? null,
+      is_oc: Boolean(submission.is_oc),
+      owner_id: submission.owner_id ?? null,
+      post_check_status: 'not_required',
       status: 'approved',
     })
     .select('id')

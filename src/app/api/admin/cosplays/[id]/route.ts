@@ -18,6 +18,8 @@ const EDITABLE_FIELDS = [
   'variant_type',
   'variant_label',
   'notes',
+  'description',
+  'is_oc',
 ] as const;
 
 export async function PATCH(
@@ -49,7 +51,15 @@ export async function PATCH(
   for (const field of EDITABLE_FIELDS) {
     if (!(field in input)) continue;
     const value = input[field];
-    if (field === 'variant_type') {
+    if (field === 'is_oc') {
+      if (typeof value !== 'boolean') {
+        return NextResponse.json(
+          { error: 'is_oc must be true or false.' },
+          { status: 400 },
+        );
+      }
+      updates[field] = value;
+    } else if (field === 'variant_type') {
       if (!isVariantType(value)) {
         return NextResponse.json(
           { error: 'variant_type must be traditional, christmas, halloween, or other.' },

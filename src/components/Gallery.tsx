@@ -1,50 +1,113 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { Cosplay } from '@/lib/types';
+import Link from 'next/link';
+import type { Cosplay, PublicProfile } from '@/lib/types';
 import {
   VARIANT_FILTERS,
+  filterByEvent,
   filterByMainSeries,
   filterBySpecificSeries,
   filterByVariant,
   searchCosplays,
 } from '@/lib/data';
 import type { VariantFilter } from '@/lib/data';
+import { suggestCharacterNames } from '@/lib/known-characters';
 import { CosplayCard } from '@/components/CosplayCard';
 
 export default function Gallery({
   cosplays,
   seriesList,
   mainSeriesList,
+  profiles = [],
 }: {
   cosplays: Cosplay[];
   seriesList: string[];
   mainSeriesList?: string[];
   specificSeriesByMain?: Record<string, string[]>;
+  profiles?: PublicProfile[];
 }) {
   const [query, setQuery] = useState('');
   // Series filters are plain text boxes (Ethan, Nov 18), not
   // dropdowns, selects, or checkboxes. Empty text means no filter.
-  // The two boxes are independent: typing in Main never clears
-  // Specific, and both filters apply when both are filled.
+  // The boxes are independent and all apply together.
   const [mainSeries, setMainSeries] = useState('');
   const [specificSeries, setSpecificSeries] = useState('');
+  const [event, setEvent] = useState('');
   const [variant, setVariant] = useState<VariantFilter>('All looks');
 
   const mains = mainSeriesList ?? [];
   // Datalist suggestions only. The user can type anything.
   // Specific suggestions are the full list of specific series.
   const specificOptions = seriesList;
+  const eventOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(cosplays.map((c) => c.event).filter((e): e is string => Boolean(e))),
+      ).sort(),
+    [cosplays],
+  );
 
   const filtered = useMemo(() => {
     return filterByVariant(
-      filterBySpecificSeries(
-        filterByMainSeries(searchCosplays(cosplays, query), mainSeries),
-        specificSeries,
+      filterByEvent(
+        filterBySpecificSeries(
+          filterByMainSeries(searchCosplays(cosplays, query), mainSeries),
+          specificSeries,
+        ),
+        event,
       ),
       variant,
     );
-  }, [cosplays, query, mainSeries, specificSeries, variant]);
+  }, [cosplays, query, mainSeries, specificSeries, event, variant]);
+
+  // Cosplayer search surfaces the matching profile at the top.
+  const matchedProfiles = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/^@/, '');
+    if (!q) return [];
+    return profiles.filter(
+      (p) =>
+        p.displayName.toLowerCase().includes(q) ||
+        (p.socialUrl ?? '').toLowerCase().includes(q),
+    );
+  }, [profiles, query]);
+
+  // When a searched character name exists in more than one series,
+  // group the results under character and series headings so the two
+  // are never mixed up (the cosplay.com lesson).
+  const groups = useMemo(() => {
+    if (!query.trim()) return null;
+    const byCharacter = new Map<string, Cosplay[]>();
+    for (const c of filtered) {
+      const key = c.character.toLowerCase();
+      if (!byCharacter.has(key)) byCharacter.set(key, []);
+      byCharacter.get(key)!.push(c);
+    }
+    for (const looks of byCharacter.values()) {
+      const seriesSet = new Set(looks.map((l) => l.series));
+      if (seriesSet.size > 1) {
+        const grouped = new Map<string, Cosplay[]>();
+        for (const look of filtered) {
+          const key = `${look.character} · ${look.series}`;
+          if (!grouped.has(key)) grouped.set(key, []);
+          grouped.get(key)!.push(look);
+        }
+        return Array.from(grouped.entries()).map(([heading, looks]) => ({
+          heading,
+          looks,
+        }));
+      }
+    }
+    return null;
+  }, [filtered, query]);
+
+  const suggestions = useMemo(() => {
+    if (filtered.length > 0 || !query.trim()) return [];
+    return suggestCharacterNames(
+      query,
+      cosplays.map((c) => c.character),
+    );
+  }, [filtered, query, cosplays]);
 
   return (
     <>
@@ -92,6 +155,22 @@ export default function Gallery({
               ))}
             </datalist>
           </label>
+          <label>
+            <span className="count">Event or convention</span>
+            <input
+              type="text"
+              placeholder="e.g. Anime Expo"
+              value={event}
+              onChange={(e) => setEvent(e.target.value)}
+              list="event-filter"
+              aria-label="Filter by event or convention"
+            />
+            <datalist id="event-filter">
+              {eventOptions.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          </label>
         </div>
         <div
           className="filters"
@@ -114,15 +193,67 @@ export default function Gallery({
           {query ? ` matching “${query}”` : ''}
           {mainSeries.trim() ? ` in ${mainSeries.trim()}` : ''}
           {specificSeries.trim() ? ` · ${specificSeries.trim()}` : ''}
+          {event.trim() ? ` · ${event.trim()}` : ''}
           {variant !== 'All looks' ? ` · ${variant}` : ''}
         </p>
       </div>
 
+      {matchedProfiles.length > 0 && (
+        <div className="profile-hits">
+          {matchedProfiles.map((p) => (
+            <Link key={p.slug} href={`/cosplayer/${p.slug}`} className="profile-hit">
+              {p.avatarUrl ? (
+                <img src={p.avatarUrl} alt="" width={44} height={44} />
+              ) : (
+                <span className="profile-hit-initial" aria-hidden="true">
+                  {p.displayName.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span>
+                <strong>{p.displayName}</strong>
+                <span className="count"> Cosplayer profile · {p.lookCount} looks</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
-        <p>
-          No looks match that search yet. Try a different character or
-          cosplayer, or <a href="/submit">make a submission</a>.
-        </p>
+        <div>
+          <p>
+            No looks match that search yet. Try a different character or
+            cosplayer, or <a href="/submit">make a submission</a>.
+          </p>
+          {suggestions.length > 0 && (
+            <p className="warning" role="status">
+              Did you mean{' '}
+              {suggestions.map((name, i) => (
+                <span key={name}>
+                  {i > 0 ? ' or ' : ''}
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => setQuery(name)}
+                  >
+                    {name}
+                  </button>
+                </span>
+              ))}
+              ?
+            </p>
+          )}
+        </div>
+      ) : groups ? (
+        groups.map((group) => (
+          <section key={group.heading} className="result-group">
+            <h3>{group.heading}</h3>
+            <div className="masonry">
+              {group.looks.map((c) => (
+                <CosplayCard key={c.id} cosplay={c} />
+              ))}
+            </div>
+          </section>
+        ))
       ) : (
         <div className="masonry">
           {filtered.map((c) => (
