@@ -9,7 +9,6 @@ import {
   type Badge,
 } from '@/lib/badges';
 import { accountFetch, getBrowserSupabase } from '@/lib/auth-client';
-import BadgeIcon from '@/components/BadgeIcon';
 import BadgeList from '@/components/BadgeList';
 
 // The public Badges page: every badge, what it takes to earn it, and
@@ -142,25 +141,6 @@ export default function BadgesPage() {
         ))}
       </ul>
 
-      <section className="icon-preview" aria-label="Badge icon preview">
-        <h3>Badge icon preview</h3>
-        <p style={{ maxWidth: '68ch' }}>
-          Every badge icon in the set, shown at a readable size in its
-          earned version and its locked, muted version. These are the
-          final badge icons. The set was approved and locked on Dec 13, 2026.
-        </p>
-        <div className="icon-preview-grid">
-          {badges.map((badge) => (
-            <figure key={badge.id} className="icon-preview-item">
-              <div className="icon-preview-pair">
-                <BadgeIcon badgeId={badge.id} earned size={72} />
-                <BadgeIcon badgeId={badge.id} earned={false} size={72} />
-              </div>
-              <figcaption>{badge.name}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
     </>
   );
 }

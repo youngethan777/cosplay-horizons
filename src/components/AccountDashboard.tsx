@@ -99,7 +99,13 @@ export default function AccountDashboard() {
     load();
   }, [load]);
 
-  if (loading) return <p className="count">Loading your account…</p>;
+  if (loading) {
+    return (
+      <p className="success" role="status">
+        Fetching your account info…
+      </p>
+    );
+  }
 
   if (!signedIn) {
     return (
@@ -122,9 +128,9 @@ export default function AccountDashboard() {
     return (
       <div className="prose">
         <h2 style={{ marginTop: 0 }}>My Account</h2>
-        <p className="error" role="alert">
-          Your account could not load just now. This is usually temporary.
-          {error ? ` ${error}` : ''}
+        <p className="success" role="status">
+          Fetching your account info is taking longer than usual. This
+          is on our end, not something you did. Give it another try.
         </p>
         <p>
           <button
