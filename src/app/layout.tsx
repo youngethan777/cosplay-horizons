@@ -61,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/privacy">Privacy &amp; Terms</Link>
             <Link href="/faq">FAQ &amp; Rules</Link>
             <Link href="/badges">Badges</Link>
+            <Link href="/badge-icons">Badge Icons</Link>
             <Link href="/contact">Contact</Link>
           </div>
         </footer>

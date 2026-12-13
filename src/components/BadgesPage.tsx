@@ -14,10 +14,7 @@ import BadgeList from '@/components/BadgeList';
 // The public Badges page: every badge, what it takes to earn it, and
 // for a logged in account holder, which ones they have and how close
 // the rest are. Guests see the same catalog with no personal progress.
-//
-// The bottom section is the icon preview: every badge icon in its
-// earned and locked versions, side by side, so Ethan can approve the
-// icon set before it is treated as final (Dec 2026).
+// The badge icons themselves have their own page at /badge-icons.
 
 function criteriaFor(badge: Badge): string {
   if (badge.id.startsWith('count-')) {
