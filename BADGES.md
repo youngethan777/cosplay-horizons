@@ -43,6 +43,12 @@ document should be corrected, not the artwork.
   `badge-reference/badge-icons-final.html` was updated to
   match. (The reference file only contains earned versions;
   the locked rendering uses the same scaled group in code.)
+- Dec 13, 2026: Series tier counting clarification from Ethan.
+  Series tiers count unique characters within a series, not
+  total looks, and the badge watch approach notes count that
+  way too (see the Badge watch section below). No badge name,
+  icon, or attainment text changed; this records a counting
+  rule only.
 
 ## The system
 
@@ -211,3 +217,19 @@ count unique characters. Variant badges count distinct variants of
 one character, with the traditional look counting as one variant.
 Theme badges come from variant type and free text variant labels;
 the label mapping is documented at the top of `src/lib/badges.ts`.
+
+## Badge watch
+
+An admin endpoint (`/api/admin/badge-watch`) watches for accounts
+one step away from new badge tiers, so new tiers can be created
+before anyone hits the gap. The notes are computed by
+`computeApproachNotes` in `src/lib/badges.ts` from the same live
+looks the badges use.
+
+- Theme notes flag an account at exactly 2 variants of one theme
+  (approaching 3).
+- Series tiers count unique characters within the series, not
+  total looks: two variants of one character in a series count
+  as 1 unique character. Series notes flag an account at exactly
+  2 unique characters in a series (approaching 3) and at exactly
+  4 unique characters (approaching 5).

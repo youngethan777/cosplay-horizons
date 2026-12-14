@@ -6,8 +6,8 @@ import type { Cosplay, Profile } from '@/lib/types';
 // Badge watch: Ethan wants to know when accounts get close to new
 // badge tiers so he can create them. This reports accounts that are
 // one step away from 3 variants of one theme, and one step away from
-// 3 or 5 cosplays from one series. See src/lib/badges.ts for the
-// exact rule.
+// 3 or 5 unique characters from one series. See src/lib/badges.ts
+// for the exact rule.
 
 export async function GET(req: Request) {
   const denied = requireAdmin(req);

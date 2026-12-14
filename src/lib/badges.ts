@@ -252,8 +252,11 @@ export type ApproachNote = {
 /**
  * Ethan wants to know when accounts get close to new badge tiers so
  * he can create them: close to 3 variants of one theme, and close to
- * 3 and to 5 cosplays from one series. "Approaching" here means
- * exactly one below the tier (2 of a theme, 2 or 4 of a series).
+ * 3 and to 5 unique characters from one series. Series tiers count
+ * unique characters within the series, not total looks: two variants
+ * of one character in a series count as 1 unique character toward a
+ * series tier. "Approaching" here means exactly one below the tier
+ * (2 of a theme, 2 or 4 unique characters of a series).
  */
 export function computeApproachNotes(
   accounts: { profile: Pick<Profile, 'slug' | 'displayName'>; looks: Cosplay[] }[],
@@ -273,12 +276,14 @@ export function computeApproachNotes(
         });
       }
     }
-    const seriesCounts = new Map<string, number>();
+    const seriesCharacters = new Map<string, Set<string>>();
     for (const look of looks) {
       const key = look.mainSeries ?? look.series;
-      seriesCounts.set(key, (seriesCounts.get(key) ?? 0) + 1);
+      if (!seriesCharacters.has(key)) seriesCharacters.set(key, new Set());
+      seriesCharacters.get(key)!.add(normalizeName(look.character));
     }
-    for (const [series, count] of seriesCounts) {
+    for (const [series, characters] of seriesCharacters) {
+      const count = characters.size;
       if (count === 2 || count === 4) {
         notes.push({
           profileSlug: profile.slug,

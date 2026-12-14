@@ -65,7 +65,7 @@ changes wait in `pending_changes` on the cosplay row.
 - `GET /api/admin/badge-watch`
   Returns `{ ok, notes }`: accounts one step away from a new badge
   tier, meaning exactly 2 variants of one theme (approaching 3), or
-  exactly 2 or 4 cosplays from one series (approaching 3 and 5).
+  exactly 2 or 4 unique characters from one series (approaching 3 and 5).
   Ethan asked for this so new tiers can be created before anyone
   hits the gap.
 
