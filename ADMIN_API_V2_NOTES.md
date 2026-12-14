@@ -7,9 +7,10 @@ header or `Authorization: Bearer`, env `COSPLAY_ADMIN_SECRET`), fail
 closed with 503 when the secret is unset and 401 when it is wrong,
 and use the Supabase service role on the server.
 
-The admin helper (`admin.py` in the custom connector) does not know
-these commands yet. Until it is extended, call the routes directly
-with the secret header, the same way the helper does.
+The admin helper (`admin.py` in the custom connector) knows these
+commands as of Dec 13, 2026: check-queue, check-pass, check-fail,
+armory-check-pass, armory-check-fail, pending-edits, approve-edit,
+reject-edit, claims, resolve-claim, badge-watch, restore-account.
 
 ## Post check queue (account posts)
 
