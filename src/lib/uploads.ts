@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isVariantType, type VariantType } from './types';
 import { normalizeSocialUrl } from './social-url';
+import { slugifyForUrl } from './urls';
 
 // Server-only helpers shared by the guest submission route and the
 // account posting routes, so photo handling and field parsing behave
@@ -40,18 +41,26 @@ export function validatePhotos(photos: File[]): string | null {
   return null;
 }
 
-/** Upload photos to the public bucket and return paths and public URLs. */
+/**
+ * Upload photos to the public bucket and return paths and public URLs.
+ * When a name hint is given (a character or prop name), the stored file
+ * name starts with its slug so image search engines get a useful file
+ * name. A timestamp and random suffix keep every upload unique, so the
+ * long optimizer cache can never serve a replaced photo by mistake.
+ */
 export async function uploadPhotos(
   admin: SupabaseClient,
   photos: File[],
   prefix: string,
+  nameHint?: string,
 ): Promise<PhotoUploadResult> {
   const paths: string[] = [];
   const fileNames: string[] = [];
   const publicUrls: string[] = [];
+  const slug = nameHint ? slugifyForUrl(nameHint) : '';
   for (const photo of photos) {
     const ext = photo.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `${prefix}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const path = `${prefix}/${slug ? `${slug}-` : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const bytes = await photo.arrayBuffer();
     const { error } = await admin.storage
       .from('cosplay-photos')
@@ -146,14 +155,4 @@ export function parseCosplayForm(
   };
 }
 
-/** The next free integer cosplay id (the table has no default). */
-export async function nextCosplayId(admin: SupabaseClient): Promise<number | null> {
-  const { data, error } = await admin
-    .from('cosplays')
-    .select('id')
-    .order('id', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) return null;
-  return (data?.id ? Number(data.id) : 0) + 1;
-}
+/** Cosplay ids are assigned by the database (cosplays_id_seq default). */

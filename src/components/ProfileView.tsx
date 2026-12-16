@@ -47,7 +47,7 @@ export default function ProfileView({
               {profile.displayName.slice(0, 1).toUpperCase()}
             </span>
           )}
-          <h2>{profile.displayName}</h2>
+          <h1>{profile.displayName}</h1>
           {profile.socialUrl && (
             <p className="count">
               <a href={profile.socialUrl} target="_blank" rel="noreferrer">

@@ -144,7 +144,7 @@ export default async function CosplayDetailPage({
           )}
         </div>
         <div className="meta">
-          <h2 style={{ marginTop: 0 }}>{cosplay.character}</h2>
+          <h1 style={{ marginTop: 0 }}>{cosplay.character}</h1>
           <p style={{ color: 'var(--muted)' }}>{cosplay.series}</p>
           <p>
             {cosplay.variantType !== 'traditional' && (

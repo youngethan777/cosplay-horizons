@@ -391,6 +391,12 @@ export default function SubmitForm({
   return (
     <form className="stack" onSubmit={onSubmit}>
       {error && <p className="error" role="alert">{error}</p>}
+      <div className="hp-field" aria-hidden="true">
+        <label>
+          Leave this field empty
+          <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
 
       <label>
         Photos, upload from your camera roll or files

@@ -3,9 +3,20 @@ import { getSupabaseAdminClient } from '@/lib/supabase';
 import { notifyNewSubmission } from '@/lib/notify';
 import { normalizeSocialUrl } from '@/lib/social-url';
 import { parseCosplayForm, uploadPhotos, validatePhotos } from '@/lib/uploads';
+import { checkRateLimit, clientIp, honeypotTripped } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   const form = await req.formData();
+  if (honeypotTripped(form.get('website'))) {
+    // Bot. Answer like a success and save nothing.
+    return NextResponse.json({ ok: true, photoCount: 0 });
+  }
+  if (!checkRateLimit(`submissions:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: 'Too many submissions from this connection. Please wait a while and try again.' },
+      { status: 429 },
+    );
+  }
   // Multiple photos, first = cover. Accept the legacy single 'photo' too.
   const photos = form
     .getAll('photo')
@@ -37,7 +48,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, preview: true });
   }
 
-  const uploaded = await uploadPhotos(admin, photos, 'submissions');
+  const uploaded = await uploadPhotos(admin, photos, 'submissions', fields.character);
   if (!uploaded.ok) {
     return NextResponse.json({ error: uploaded.error }, { status: 500 });
   }

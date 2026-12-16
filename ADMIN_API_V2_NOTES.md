@@ -10,7 +10,7 @@ and use the Supabase service role on the server.
 The admin helper (`admin.py` in the custom connector) knows these
 commands as of Dec 13, 2026: check-queue, check-pass, check-fail,
 armory-check-pass, armory-check-fail, pending-edits, approve-edit,
-reject-edit, claims, resolve-claim, badge-watch, restore-account.
+reject-edit, claims, resolve-claim, badge-watch, restore-account, export.
 
 ## Post check queue (account posts)
 
@@ -78,6 +78,14 @@ changes wait in `pending_changes` on the cosplay row.
   deletion moment back; 'leave' accounts get their profile features
   back (their looks stayed public as guest entries and are not
   reattached). Returns 410 when the window has passed.
+
+## Backup export
+
+- `GET /api/admin/export`
+  Returns every row of every application table, per table counts, a
+  photo inventory of the cosplay-photos bucket, and every public photo
+  URL referenced by cosplay and Armory rows. The weekly backup job
+  saves this JSON off site. Added Dec 15, 2026.
 
 ## Extended V1 route
 

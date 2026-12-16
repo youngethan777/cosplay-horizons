@@ -9,7 +9,7 @@ export default async function ArmoryPage() {
   const posts = await loadArmoryPosts();
   return (
     <>
-      <h2>The Armory</h2>
+      <h1>The Armory</h1>
       <p style={{ maxWidth: '68ch' }}>
         Weapons, armor, masks, and accessories, posted by the cosplayers
         who made or carried them. Anyone can browse and search the

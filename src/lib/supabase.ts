@@ -76,8 +76,10 @@ function rowToCosplay(row: Record<string, unknown>): Cosplay {
 
 /**
  * Load approved cosplays. Uses Supabase when configured, otherwise falls
- * back to the seeded local data, so Ethan can preview the site before
- * connecting Supabase, and the site never breaks if Supabase is down.
+ * back to the seeded local data so Ethan can preview the site before
+ * connecting Supabase. When Supabase is configured but the query fails,
+ * the result is empty on purpose: the live site must never show seeded
+ * preview entries as if they were real.
  */
 export async function loadCosplays(): Promise<Cosplay[]> {
   noStore();
@@ -88,7 +90,14 @@ export async function loadCosplays(): Promise<Cosplay[]> {
     .select('*')
     .eq('status', 'approved')
     .order('id', { ascending: true });
-  if (error || !data || data.length === 0) return SEEDED_COSPLAYS;
+  if (error) {
+    // Live site: a database problem must not resurrect the seeded
+    // preview entries (some were deleted on purpose). Show an empty
+    // result instead and let the pages render their empty states.
+    console.error('loadCosplays failed', error.message);
+    return [];
+  }
+  if (!data) return [];
   return data.map(rowToCosplay);
 }
 

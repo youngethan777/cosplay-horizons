@@ -29,10 +29,10 @@ export default async function HomePage() {
   return (
     <>
       <section className="hero">
-        <h2>
+        <h1>
           Cosplay Horizons: A fan community of cosplayers of fandoms of all
           kinds.
-        </h2>
+        </h1>
         <p>
           This community is a place where anyone from all fandoms can share
           their favorite cosplays and characters. We strive to be a welcoming

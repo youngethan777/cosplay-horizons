@@ -20,7 +20,7 @@ export async function POST(
   }
   const { data: row } = await admin
     .from('cosplays')
-    .select('id, photo_urls, pending_changes')
+    .select('id, character, photo_urls, pending_changes')
     .eq('id', id)
     .eq('owner_id', profile.id)
     .maybeSingle();
@@ -43,7 +43,12 @@ export async function POST(
       { status: 400 },
     );
   }
-  const uploaded = await uploadPhotos(admin, photos, 'submissions');
+  const uploaded = await uploadPhotos(
+    admin,
+    photos,
+    'submissions',
+    typeof row.character === 'string' ? row.character : undefined,
+  );
   if (!uploaded.ok) {
     return NextResponse.json({ error: uploaded.error }, { status: 500 });
   }

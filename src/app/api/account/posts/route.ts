@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireProfile } from '@/lib/auth-server';
 import {
-  nextCosplayId,
   parseCosplayForm,
   uploadPhotos,
   validatePhotos,
@@ -36,22 +35,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: fieldError }, { status: 400 });
   }
 
-  const uploaded = await uploadPhotos(admin, photos, 'submissions');
+  const uploaded = await uploadPhotos(admin, photos, 'submissions', fields.character);
   if (!uploaded.ok) {
     return NextResponse.json({ error: uploaded.error }, { status: 500 });
-  }
-  const nextId = await nextCosplayId(admin);
-  if (nextId === null) {
-    return NextResponse.json(
-      { error: 'Could not publish your cosplay. Please try again.' },
-      { status: 500 },
-    );
   }
 
   const { data: inserted, error: insertError } = await admin
     .from('cosplays')
     .insert({
-      id: nextId,
       character: fields.character,
       main_series: fields.mainSeries,
       series: fields.series,

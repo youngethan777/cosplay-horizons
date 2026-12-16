@@ -18,6 +18,7 @@
   --emerald-soft: #d1fae5;
   --warn: #b45309;
 }
+.hp-field { display: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
@@ -44,8 +45,11 @@ header.site { background: #fff; }
   color: transparent;
 }
 .logo-word-emerald { color: transparent; }
-header.site h1 { margin: 0; }
-header.site h1 a { text-decoration: none; }
+.logo-wrap { margin: 0; }
+.logo-wrap a { text-decoration: none; }
+main h1 { font-size: 1.9rem; line-height: 1.2; }
+.detail .meta h1 { font-size: 1.5rem; }
+.profile-identity h1 { font-size: 1.5rem; }
 .main-nav { background: var(--accent); position: sticky; top: 0; z-index: 10; }
 .nav-wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; flex-wrap: wrap; }
 .main-nav a {
@@ -66,7 +70,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 64px; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 @keyframes marquee-slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
-.hero h2 { font-size: 1.9rem; line-height: 1.15; margin: 0 0 12px; }
+.hero h1 { font-size: 1.9rem; line-height: 1.15; margin: 0 0 12px; }
 .hero p { color: var(--muted); margin: 0 0 12px; max-width: 68ch; }
 .controls { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
 .controls input[type="search"], .controls input[type="text"], .controls select {
@@ -214,7 +218,7 @@ fieldset.variant input[type="text"], fieldset.variant input:not([type="radio"]) 
 }
 .profile-banner-row { display: flex; gap: 16px; align-items: stretch; margin-bottom: 12px; }
 .profile-identity { flex: 0 0 auto; text-align: left; }
-.profile-identity h2 { margin: 8px 0 2px; }
+.profile-identity h1 { margin: 8px 0 2px; }
 .profile-banner { flex: 1 1 auto; min-width: 0; height: 264px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
 .profile-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .profile-bio { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
@@ -288,7 +292,7 @@ footer.site .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px; color
 .prose h2 { margin-top: 0; }
 
 @media (max-width: 700px) {
-  .hero h2 { font-size: 1.55rem; }
+  .hero h1 { font-size: 1.55rem; }
   .banner { padding: 16px 12px 10px; }
   .logo { gap: 10px; }
   .logo img { width: 48px; height: 48px; }

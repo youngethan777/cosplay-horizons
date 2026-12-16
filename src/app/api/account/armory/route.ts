@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     cosplayId = parsed;
   }
 
-  const uploaded = await uploadPhotos(admin, photos, 'armory');
+  const uploaded = await uploadPhotos(admin, photos, 'armory', propName);
   if (!uploaded.ok) {
     return NextResponse.json({ error: uploaded.error }, { status: 500 });
   }

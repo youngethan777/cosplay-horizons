@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { loadArmoryPostById, loadCosplayById } from '@/lib/supabase';
@@ -6,6 +7,44 @@ import { cosplayPath } from '@/lib/urls';
 import PhotoViewer from '@/components/PhotoViewer';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string };
+}): Promise<Metadata> {
+  const post = await loadArmoryPostById(Number(params.id));
+  if (!post) {
+    return { title: 'Armory post not found | Cosplay Horizons' };
+  }
+  const title = `${post.propName} by ${post.cosplayer} | Cosplay Horizons`;
+  const forCharacter = post.character
+    ? ` for ${post.character}${post.series ? ` from ${post.series}` : ''}`
+    : '';
+  const description = `See the ${post.propName}, a ${propTypeLabel(post.propType).toLowerCase()} made by ${post.cosplayer}${forCharacter}, in the Armory on Cosplay Horizons.`;
+  const cover = post.photoUrls[0] ?? null;
+  const canonical = `/armory/${post.id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title: `${post.propName} by ${post.cosplayer}`,
+      description,
+      url: canonical,
+      type: 'website',
+      ...(cover
+        ? { images: [{ url: cover, alt: `${post.propName} by ${post.cosplayer}` }] }
+        : {}),
+    },
+    twitter: {
+      card: cover ? 'summary_large_image' : 'summary',
+      title: `${post.propName} by ${post.cosplayer}`,
+      description,
+      ...(cover ? { images: [cover] } : {}),
+    },
+  };
+}
 
 export default async function ArmoryDetailPage({
   params,
@@ -49,7 +88,7 @@ export default async function ArmoryDetailPage({
           )}
         </div>
         <div className="meta">
-          <h2 style={{ marginTop: 0 }}>{post.propName}</h2>
+          <h1 style={{ marginTop: 0 }}>{post.propName}</h1>
           <p style={{ color: 'var(--muted)' }}>{propTypeLabel(post.propType)}</p>
           <dl>
             <dt>Cosplayer</dt>

@@ -6,8 +6,10 @@
 create extension if not exists "pgcrypto";
 
 -- ---------------------------------------------------------------- cosplays
+-- Ids come from a sequence (Dec 15, 2026), never assigned by app code.
+create sequence if not exists public.cosplays_id_seq;
 create table if not exists public.cosplays (
-  id integer primary key,
+  id integer primary key default nextval('public.cosplays_id_seq'),
   character text not null,
   -- v1.1 follow-up: wide category, e.g. 'Trails'; series is the specific series.
   main_series text,

@@ -28,6 +28,7 @@ export default function ContactForm() {
       contact: String(data.get('contact') || '').trim(),
       topic: String(data.get('topic') || 'Other'),
       message: String(data.get('message') || '').trim(),
+      website: String(data.get('website') || ''),
     };
     if (!payload.message) {
       setError('Please write a message.');
@@ -91,6 +92,9 @@ export default function ContactForm() {
         </select>
       </label>
       <label>Message<textarea name="message" rows={5} required placeholder="Tell us what is on your mind." /></label>
+      <div className="hp-field" aria-hidden="true">
+        <label>Leave this field empty<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
+      </div>
       <button className="btn" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button>
     </form>
   );

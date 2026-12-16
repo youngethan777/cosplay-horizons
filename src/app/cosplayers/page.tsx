@@ -17,7 +17,7 @@ export default async function CosplayersPage() {
 
   return (
     <>
-      <h2>Cosplayers A to Z</h2>
+      <h1>Cosplayers A to Z</h1>
       <p style={{ maxWidth: '68ch' }}>
         Every cosplayer with a public profile and at least one live look,
         in alphabetical order. Pick a name to see their profile, their

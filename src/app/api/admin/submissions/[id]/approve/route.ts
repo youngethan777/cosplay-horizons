@@ -39,23 +39,12 @@ export async function POST(
     (path) => client.storage.from('cosplay-photos').getPublicUrl(path).data.publicUrl,
   );
 
-  // cosplays.id is an integer primary key with no database default in
-  // the schema, so assign the next id here.
-  const { data: top, error: topError } = await client
-    .from('cosplays')
-    .select('id')
-    .order('id', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (topError) {
-    return NextResponse.json({ error: 'Could not assign a cosplay id.' }, { status: 500 });
-  }
-  const nextId = (top?.id ? Number(top.id) : 0) + 1;
-
+  // The database assigns the cosplay id (cosplays_id_seq default), so
+  // two posts landing in the same moment can never collide on an id
+  // the way the old read-max-plus-one assignment could.
   const { data: inserted, error: insertError } = await client
     .from('cosplays')
     .insert({
-      id: nextId,
       character: submission.character,
       main_series: submission.main_series ?? null,
       series: submission.series,
@@ -95,7 +84,7 @@ export async function POST(
     return NextResponse.json(
       {
         error: 'Cosplay was published, but the submission status could not be updated.',
-        cosplayId: inserted?.id ?? nextId,
+        cosplayId: inserted.id,
       },
       { status: 500 },
     );
@@ -104,7 +93,7 @@ export async function POST(
   return NextResponse.json({
     ok: true,
     submissionId: params.id,
-    cosplayId: inserted?.id ?? nextId,
+    cosplayId: inserted.id,
     photoCount: photoUrls.length,
   });
 }

@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdminClient } from '@/lib/supabase';
 import { notifyNewRemoval } from '@/lib/notify';
+import { checkRateLimit, clientIp, honeypotTripped } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  if (honeypotTripped(body.website)) {
+    // Bot. Answer like a success, save nothing, hide nothing.
+    return NextResponse.json({ ok: true });
+  }
+  if (!checkRateLimit(`takedowns:${clientIp(req)}`, 5, 60 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: 'Too many requests from this connection. Please wait a while and try again.' },
+      { status: 429 },
+    );
+  }
   const requesterName = String(body.requesterName || '').trim();
   const contact = String(body.contact || '').trim();
   const reason = String(body.reason || '').trim();

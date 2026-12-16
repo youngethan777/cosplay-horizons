@@ -14,6 +14,7 @@ export default function TakedownForm({ cosplay }: { cosplay: Cosplay | null }) {
       requesterName: String(data.get('requesterName') || ''),
       contact: String(data.get('contact') || ''),
       reason: String(data.get('reason') || ''),
+      website: String(data.get('website') || ''),
     };
     if (!payload.requesterName || !payload.contact || !payload.reason) { setError('Please fill in your name, a way to contact you, and the reason.'); return; }
     setBusy(true);
@@ -43,6 +44,9 @@ export default function TakedownForm({ cosplay }: { cosplay: Cosplay | null }) {
         <input name="contact" required placeholder="you@example.com or @yourhandle" />
       </label>
       <label>Reason for removal<textarea name="reason" rows={4} required placeholder="e.g. This is a photo of me and I would like it removed." /></label>
+      <div className="hp-field" aria-hidden="true">
+        <label>Leave this field empty<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
+      </div>
       <button className="btn" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send removal request'}</button>
       <p className="count">We aim to act as soon as we can, usually within 48 hours. You do not need to give a legal reason, “please remove it” is enough.</p>
     </form>

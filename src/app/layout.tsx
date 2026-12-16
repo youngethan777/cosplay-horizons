@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Baloo_2 } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import Logo from '@/components/Logo';
 import NavAccount from '@/components/NavAccount';
 import './globals.css';
@@ -32,11 +33,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="site">
           <div className="banner">
-            <h1>
+            <div className="logo-wrap">
               <Link href="/" aria-label="Cosplay Horizons, home">
                 <Logo />
               </Link>
-            </h1>
+            </div>
           </div>
           <nav className="main-nav" aria-label="Main">
             <div className="nav-wrap">
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </footer>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
