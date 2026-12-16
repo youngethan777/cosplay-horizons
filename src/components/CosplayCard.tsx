@@ -2,12 +2,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { Cosplay } from '@/lib/types';
 import { getCoverPhoto, getPhotoUrls, variantDisplayName } from '@/lib/types';
+import { cosplayPath } from '@/lib/urls';
 
 export function CosplayCard({ cosplay }: { cosplay: Cosplay }) {
   const cover = getCoverPhoto(cosplay);
   const photos = getPhotoUrls(cosplay);
   return (
-    <Link href={`/cosplay/${cosplay.id}`} className="card" aria-label={`${cosplay.character} cosplayed by ${cosplay.cosplayer}`}>
+    <Link href={cosplayPath(cosplay)} className="card" aria-label={`${cosplay.character} cosplayed by ${cosplay.cosplayer}`}>
       {cosplay.hasPhoto && cover ? (
         <div className="card-photo">
           <Image

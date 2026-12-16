@@ -1,5 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import {
   loadCosplayById,
   loadCosplays,
@@ -7,6 +8,11 @@ import {
   loadProfileLooks,
 } from '@/lib/supabase';
 import { getCoverPhoto, getPhotoUrls, variantDisplayName } from '@/lib/types';
+import {
+  cosplayPath,
+  cosplaySlugParam,
+  parseCosplayIdFromParam,
+} from '@/lib/urls';
 import { computeFlareMap, FLARE_LABELS } from '@/lib/badges';
 import PhotoViewer from '@/components/PhotoViewer';
 
@@ -16,17 +22,72 @@ export async function generateStaticParams() {
   // With Supabase unset this is the seeded list; with Supabase set the
   // detail pages still render dynamically, so this is best-effort only.
   const list = await loadCosplays();
-  return list.map((c) => ({ id: String(c.id) }));
+  return list.map((c) => ({ slug: cosplaySlugParam(c) }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const id = parseCosplayIdFromParam(params.slug);
+  const cosplay = id ? await loadCosplayById(id) : null;
+  if (!cosplay) {
+    return { title: 'Cosplay not found | Cosplay Horizons' };
+  }
+
+  const title = `${cosplay.character} cosplay by ${cosplay.cosplayer} | Cosplay Horizons`;
+  const variant =
+    cosplay.variantType !== 'traditional'
+      ? ` ${variantDisplayName(cosplay.variantType, cosplay.variantLabel)} version.`
+      : '';
+  const event = cosplay.event ? ` Seen at ${cosplay.event}.` : '';
+  const description =
+    `See ${cosplay.character} cosplay from ${cosplay.series}, ` +
+    `cosplayed by ${cosplay.cosplayer} on Cosplay Horizons.${variant}${event}`;
+  const cover = getCoverPhoto(cosplay);
+  const canonical = cosplayPath(cosplay);
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title: `${cosplay.character} cosplay by ${cosplay.cosplayer}`,
+      description,
+      url: canonical,
+      type: 'website',
+      ...(cover
+        ? {
+            images: [
+              {
+                url: cover,
+                alt: `${cosplay.character} cosplay by ${cosplay.cosplayer}`,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: cover ? 'summary_large_image' : 'summary',
+      title: `${cosplay.character} cosplay by ${cosplay.cosplayer}`,
+      description,
+      ...(cover ? { images: [cover] } : {}),
+    },
+  };
 }
 
 export default async function CosplayDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: { slug: string };
 }) {
-  const id = Number(params.id);
-  const cosplay = await loadCosplayById(id);
+  const id = parseCosplayIdFromParam(params.slug);
+  const cosplay = id ? await loadCosplayById(id) : null;
   if (!cosplay) notFound();
+  if (params.slug !== cosplaySlugParam(cosplay)) {
+    permanentRedirect(cosplayPath(cosplay));
+  }
   const photos = getPhotoUrls(cosplay);
   const cover = getCoverPhoto(cosplay);
 

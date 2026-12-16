@@ -171,6 +171,7 @@ export default function SubmitForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [postedId, setPostedId] = useState<number | null>(null);
+  const [postedPath, setPostedPath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cosplayerPlatform, setCosplayerPlatform] =
     useState<SocialPlatform>('instagram');
@@ -318,6 +319,9 @@ export default function SubmitForm({
       }
       if (accountMode && typeof json.cosplayId === 'number') {
         setPostedId(json.cosplayId);
+        setPostedPath(
+          typeof json.cosplayPath === 'string' ? json.cosplayPath : null,
+        );
       }
       form.reset();
       setFiles((prev) => {
@@ -355,7 +359,7 @@ export default function SubmitForm({
         </p>
         <div className="confirmation-actions">
           {accountMode && postedId !== null && (
-            <a className="btn" href={`/cosplay/${postedId}`}>
+            <a className="btn" href={postedPath ?? `/cosplay/${postedId}`}>
               View your cosplay
             </a>
           )}
@@ -365,6 +369,7 @@ export default function SubmitForm({
             onClick={() => {
               setDone(false);
               setPostedId(null);
+              setPostedPath(null);
             }}
           >
             {accountMode ? 'Post another cosplay' : 'Submit another cosplay'}

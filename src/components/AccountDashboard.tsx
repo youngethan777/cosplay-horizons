@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { accountFetch, getBrowserSupabase } from '@/lib/auth-client';
 import type { AccountMessage, Profile } from '@/lib/types';
+import { cosplayPath } from '@/lib/urls';
 import type { Badge } from '@/lib/badges';
 import BadgeList from '@/components/BadgeList';
 import ArmoryForm from '@/components/ArmoryForm';
@@ -356,7 +357,7 @@ function LooksTab({ looks, reload }: { looks: OwnLook[]; reload: () => void }) {
                 {' '}· {look.series} · {statusChip(look)}
               </span>
               <div className="own-actions">
-                <Link href={`/cosplay/${look.id}`}>View</Link>
+                <Link href={cosplayPath(look)}>View</Link>
                 {!look.deletedAt && (
                   <>
                     <button type="button" onClick={() => setEditingId(editingId === look.id ? null : look.id)}>

@@ -6,6 +6,7 @@ import {
   uploadPhotos,
   validatePhotos,
 } from '@/lib/uploads';
+import { cosplayPath } from '@/lib/urls';
 
 // Account posting: the look goes live right away (Ethan, Dec 2026).
 // It is marked post_check_status 'pending' so the regular check can
@@ -87,6 +88,10 @@ export async function POST(req: Request) {
     ok: true,
     live: true,
     cosplayId: inserted.id,
+    cosplayPath: cosplayPath({
+      id: inserted.id,
+      character: fields.character,
+    }),
     photoCount: uploaded.publicUrls.length,
   });
 }

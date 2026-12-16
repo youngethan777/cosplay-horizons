@@ -3,6 +3,7 @@ import {
   loadCosplays,
   loadPublicProfiles,
 } from '@/lib/supabase';
+import { cosplayPath } from '@/lib/urls';
 
 export default async function sitemap() {
   const base = 'https://www.cosplayhorizons.com';
@@ -21,7 +22,7 @@ export default async function sitemap() {
     { url: `${base}/armory`, lastModified: new Date() },
     { url: `${base}/cosplayers`, lastModified: new Date() },
     ...cosplays.map((c) => ({
-      url: `${base}/cosplay/${c.id}`,
+      url: `${base}${cosplayPath(c)}`,
       lastModified: new Date(),
     })),
     ...profiles.map((p) => ({

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { loadArmoryPostById } from '@/lib/supabase';
+import { loadArmoryPostById, loadCosplayById } from '@/lib/supabase';
 import { propTypeLabel } from '@/lib/types';
+import { cosplayPath } from '@/lib/urls';
 import PhotoViewer from '@/components/PhotoViewer';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,13 @@ export default async function ArmoryDetailPage({
   const id = Number(params.id);
   const post = await loadArmoryPostById(id);
   if (!post) notFound();
+  const linkedCosplay =
+    post.cosplayId !== null ? await loadCosplayById(post.cosplayId) : null;
+  const linkedCosplayHref = linkedCosplay
+    ? cosplayPath(linkedCosplay)
+    : post.cosplayId !== null
+      ? `/cosplay/${post.cosplayId}`
+      : null;
 
   return (
     <article>
@@ -64,11 +72,11 @@ export default async function ArmoryDetailPage({
                 <dd>{post.series}</dd>
               </>
             )}
-            {post.cosplayId !== null && (
+            {post.cosplayId !== null && linkedCosplayHref && (
               <>
                 <dt>From the look</dt>
                 <dd>
-                  <Link href={`/cosplay/${post.cosplayId}`}>See the cosplay</Link>
+                  <Link href={linkedCosplayHref}>See the cosplay</Link>
                 </dd>
               </>
             )}
